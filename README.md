@@ -31,4 +31,4 @@ A chave vai para o navegador de quem abre o app. Para publicar, use uma chave s�
 
 ## Autor
 
-Gabriel William · [Portfólio](https://gwcodes.com.br) · [LinkedIn](https://www.linkedin.com/in/gabriel-william7/)
+Gabriel William · [Portfólio](https://gwcodes.com.br) · [LinkedIn](https://www.linkedin.com/in/gwcodes/)
