@@ -1,22 +1,34 @@
-# 🌤️ Weather App - React + Vite
+# Previsão do tempo
 
-Projeto de previsão do tempo desenvolvido como parte do meu portfólio de Engenharia de Software.
+Digite uma cidade e veja a temperatura de agora e a previsão dos próximos dias.
 
-## 🚀 Tecnologias
-* React.js
-* Vite
-* CSS3 (Glassmorphism & Flexbox/Grid)
-* API OpenWeatherMap
+![Tela da previsão do tempo de São Paulo](./AppClima.png)
 
-## [cite_start]📋 Funcionalidades [cite: 1-25]
-- [cite_start]**Temperatura Atual**: Exibição em tempo real da cidade buscada [cite: 1-3].
-- [cite_start]**Previsão de 5 Dias**: Listagem organizada com temperaturas mínima e máxima [cite: 4-8, 16-25].
-- **Busca Dinâmica**: Permite pesquisar o clima de qualquer cidade do mundo.
-- **Relógio Realtime**: Data e hora atualizadas dinamicamente.
+## O que faz
 
-## 🛠️ Como rodar o projeto
-1. Clone o repositório
-2. Execute `npm install`
-3. Adicione sua chave de API no arquivo `App.jsx`
-4. Execute `npm run dev`
-5 ![Demonstração do App](./AppClima.png)
+- Mostra a temperatura e a condição do tempo no momento da busca.
+- Mostra a mínima e a máxima dos próximos dias. A API responde de 3 em 3 horas, e o app junta tudo por dia, no fuso da cidade.
+- Avisa quando a cidade não existe ou quando falta internet.
+- Funciona no computador e no celular.
+
+Feito com React, Vite, CSS e a API do [OpenWeather](https://openweathermap.org/api).
+
+## Como rodar
+
+Você precisa do Node.js 20 ou mais novo e de uma chave gratuita do OpenWeather.
+
+```bash
+git clone https://github.com/GWCodesDev/Projeto-Previsao-Tempo.git
+cd Projeto-Previsao-Tempo/App-Clima
+npm install
+cp .env.example .env.local   # coloque a sua chave neste arquivo
+npm run dev
+```
+
+Testes: `npm test`
+
+A chave vai para o navegador de quem abre o app. Para publicar, use uma chave só deste projeto ou passe as consultas por um servidor.
+
+## Autor
+
+Gabriel William · [Portfólio](https://gwcodes.com.br) · [LinkedIn](https://www.linkedin.com/in/gabriel-william7/)

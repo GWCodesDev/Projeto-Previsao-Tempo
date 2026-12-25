@@ -1,100 +1,108 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { resumirDias } from './previsao';
 import './App.css';
 
-function App() {
-  const [clima, setClima] = useState(null);
-  const [cidadeBusca, setCidadeBusca] = useState("");
-  const [cidadeAtual, setCidadeAtual] = useState("Sao Paulo");
-  const [dataHora, setDataHora] = useState("");
-  const [erro, setErro] = useState(null);
-  
-  const API_KEY = "be658f5aaedcc14d60dbb1033dc99a80"; 
+const API = 'https://api.openweathermap.org/data/2.5';
+const API_KEY = import.meta.env.VITE_OPENWEATHER_KEY;
 
-  // Atualiza a hora em tempo real
+const icone = (codigo, tamanho = '') => `https://openweathermap.org/img/wn/${codigo}${tamanho}.png`;
+
+async function buscar(caminho, cidade, signal) {
+  const parametros = new URLSearchParams({ q: cidade, units: 'metric', lang: 'pt_br', appid: API_KEY });
+  const resposta = await fetch(`${API}/${caminho}?${parametros}`, { signal });
+  if (resposta.status === 404) throw new Error('Cidade não encontrada');
+  if (!resposta.ok) throw new Error('O serviço de clima não respondeu. Tente de novo.');
+  return resposta.json();
+}
+
+function Relogio() {
+  const [agora, setAgora] = useState(() => new Date());
+
   useEffect(() => {
-    const timer = setInterval(() => {
-      const agora = new Date();
-      setDataHora(agora.toLocaleString('pt-BR', { 
-        weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' 
-      }));
-    }, 1000);
+    const timer = setInterval(() => setAgora(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const buscarClima = async () => {
-    try {
-      setErro(null);
-      const resAtual = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${cidadeAtual}&units=metric&lang=pt_br&appid=${API_KEY}`);
-      const dadosAtual = await resAtual.json();
+  return (
+    <p className="data-topo">
+      {agora.toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+    </p>
+  );
+}
 
-      const resPrev = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${cidadeAtual}&units=metric&lang=pt_br&appid=${API_KEY}`);
-      const dadosPrev = await resPrev.json();
+function App() {
+  const [clima, setClima] = useState(null);
+  const [cidadeBusca, setCidadeBusca] = useState('');
+  const [cidadeAtual, setCidadeAtual] = useState('São Paulo');
+  const [erro, setErro] = useState(API_KEY ? null : 'Falta a chave do OpenWeather no arquivo .env.local');
 
-      if (resAtual.ok && resPrev.ok) {
-        // Filtra exatamente os 5 dias solicitados 
-        const lista5Dias = dadosPrev.list.filter(item => item.dt_txt.includes("12:00:00")).slice(0, 5);
-        setClima({ atual: dadosAtual, forecast: lista5Dias });
-      } else {
-        setErro("Cidade não encontrada");
-      }
-    } catch (err) {
-      setErro("Erro de conexão");
-    }
+  useEffect(() => {
+    if (!API_KEY) return;
+    const pedido = new AbortController();
+
+    Promise.all([buscar('weather', cidadeAtual, pedido.signal), buscar('forecast', cidadeAtual, pedido.signal)])
+      .then(([atual, previsao]) => {
+        setClima({ atual, dias: resumirDias(previsao.list, previsao.city.timezone) });
+        setErro(null);
+      })
+      .catch((falha) => {
+        if (falha.name === 'AbortError') return;
+        setErro(falha instanceof TypeError ? 'Sem conexão com a internet' : falha.message);
+      });
+
+    return () => pedido.abort();
+  }, [cidadeAtual]);
+
+  const pesquisar = (evento) => {
+    evento.preventDefault();
+    if (cidadeBusca.trim()) setCidadeAtual(cidadeBusca.trim());
   };
 
-  useEffect(() => { buscarClima(); }, [cidadeAtual]);
-
-  const handlePesquisa = (e) => {
-    e.preventDefault();
-    if (cidadeBusca.trim() !== "") setCidadeAtual(cidadeBusca);
-  };
-
-  if (!clima && !erro) return <div className="loading">Sincronizando...</div>;
+  if (!clima && !erro) return <p className="loading">Carregando...</p>;
 
   return (
-    <div className="app-container">
-      <p className="data-topo">{dataHora}</p>
+    <main className="app-container">
+      <Relogio />
 
-      <form onSubmit={handlePesquisa} className="busca-container">
-        <input 
-          type="text" 
-          placeholder="Pesquisar cidade..." 
+      <form onSubmit={pesquisar} className="busca-container" role="search">
+        <input
+          type="search"
+          aria-label="Cidade"
+          placeholder="Pesquisar cidade..."
           value={cidadeBusca}
-          onChange={(e) => setCidadeBusca(e.target.value)}
+          onChange={(evento) => setCidadeBusca(evento.target.value)}
         />
-        <button type="submit">🔍</button>
+        <button type="submit">Buscar</button>
       </form>
 
-      {erro && <p className="erro-msg">{erro}</p>}
+      {erro && <p className="erro-msg" role="alert">{erro}</p>}
 
       {clima && (
         <>
-          {/* Card Principal Largo  */}
-          <div className="bloco-atual">
+          <section className="bloco-atual">
             <h1>{clima.atual.name}</h1>
             <div className="temp-info">
-              <h2>{Math.round(clima.atual.main.temp)}°C</h2>
-              <img src={`http://openweathermap.org/img/wn/${clima.atual.weather[0].icon}@4x.png`} alt="icon" />
+              <p className="temperatura">{Math.round(clima.atual.main.temp)}°C</p>
+              <img src={icone(clima.atual.weather[0].icon, '@4x')} alt="" />
             </div>
             <p className="desc">{clima.atual.weather[0].description}</p>
-          </div>
+          </section>
 
-          {/* Grid dos 5 Dias Quadrados  */}
-          <div className="grid-previsao">
-            {clima.forecast.map((dia, i) => (
-              <div key={i} className="card-dia">
-                <h4>Dia {i + 1}</h4>
-                <img src={`http://openweathermap.org/img/wn/${dia.weather[0].icon}.png`} alt="icon" />
-                <div className="temps-container">
-                  <span className="max">{Math.round(dia.main.temp_max)}°</span> {/* Temp_Maxima [cite: 21-25] */}
-                  <span className="min">{Math.round(dia.main.temp_min)}°</span> {/* Temp_Minima [cite: 16-20] */}
-                </div>
+          <section className="grid-previsao" aria-label="Próximos dias">
+            {clima.dias.map((dia) => (
+              <div key={dia.data} className="card-dia">
+                <h2>{dia.nome}</h2>
+                <img src={icone(dia.icone)} alt={dia.descricao} />
+                <p className="temps-container">
+                  <span className="max" title="Máxima">{dia.max}°</span>
+                  <span className="min" title="Mínima">{dia.min}°</span>
+                </p>
               </div>
             ))}
-          </div>
+          </section>
         </>
       )}
-    </div>
+    </main>
   );
 }
 
